@@ -3,148 +3,280 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Purple Orchid</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Purple Orchid Bouquet</title>
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-body {
-  background: #08050c;
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100%;
   overflow: hidden;
+  background: #08060c;
 }
-
 canvas {
   display: block;
-  width: 100vw;
-  height: 100vh;
-}
-
-.label {
-  position: fixed;
-  bottom: 30px;
   width: 100%;
-  text-align: center;
-  color: #bd8cff;
-  font: 12px monospace;
-  letter-spacing: 5px;
-  text-shadow: 0 0 8px #8b45ff;
+  height: 100%;
 }
 </style>
 </head>
-
 <body>
-<canvas id="c"></canvas>
-<div class="label">PURPLE ORCHID</div>
+<canvas id="screen"></canvas>
 
 <script>
-const canvas = document.getElementById("c");
+(() => {
+"use strict";
+
+const canvas = document.getElementById("screen");
 const ctx = canvas.getContext("2d", { alpha: false });
 
-let w, h, scale;
+const CHAR = " .,:;irsXA253hMHGS#9B&@";
+const points = [];
+
+let cols, rows, cellW, cellH, scale;
+let lastFrame = 0;
+let rotation = 0;
+
+// Colors
+const PURPLE = ["#6933a0","#8750c5","#a76bdf","#c28cff","#d9b2ff"];
+const GREEN  = ["#285b38","#39734a","#4e9660","#79b982"];
+const WHITE  = ["#d9c8e8","#b8a2d2","#f1d9ff"];
+
+function random(a,b) { return a + Math.random()*(b-a); }
 
 function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  w = window.innerWidth;
-  h = window.innerHeight;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
+  canvas.width = innerWidth*dpr;
+  canvas.height = innerHeight*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
 
-  canvas.width = w * dpr;
-  canvas.height = h * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // ASCII character grid
+  cellW = 8;
+  cellH = 13;
+  cols = Math.floor(innerWidth/cellW);
+  rows = Math.floor(innerHeight/cellH);
 
-  scale = Math.min(w, h) * 0.34;
+  scale = Math.min(cols/9, rows/10);
 }
+addEventListener("resize",resize);
 resize();
-window.addEventListener("resize", resize);
 
-// Lightweight particle collection
-const pts = [];
-const chars = ["·", ".", "*", "+", "×"];
-
-function rand(a, b) {
-  return a + Math.random() * (b - a);
+// Add a point to the bouquet
+function add(x,y,z,color,char) {
+  points.push({x,y,z,color,char});
 }
 
-// Petal points
-function petal(angle, length, width, color, count = 160) {
-  for (let i = 0; i < count; i++) {
-    const t = Math.random();
-    const side = rand(-1, 1);
+// Filled petal in a local flower plane
+function petal(cx,cy,cz,angle,length,width,color,count=180) {
+  for(let i=0;i<count;i++) {
+    const t = Math.sqrt(Math.random());
+    const a = random(0,Math.PI*2);
 
-    const spread = Math.sin(t * Math.PI) * width * side;
-    const r = t * length;
+    // Elliptical petal
+    const px = Math.cos(a)*width*t;
+    const py = Math.sin(a)*length*t;
 
-    pts.push({
-      x: Math.cos(angle) * r - Math.sin(angle) * spread,
-      y: Math.sin(angle) * r + Math.cos(angle) * spread,
-      z: rand(-0.08, 0.08),
-      color,
-      ch: chars[Math.random() * chars.length | 0]
-    });
+    const rx = px*Math.cos(angle)-py*Math.sin(angle);
+    const ry = px*Math.sin(angle)+py*Math.cos(angle);
+
+    add(cx+rx,cy+ry,cz+random(-0.06,0.06),
+      color, CHAR[Math.floor(random(1,CHAR.length))]);
   }
 }
 
-// Orchid petals
-petal(-Math.PI / 2, 1.05, 0.42, "#bd82ff", 220);
-petal(0.3, 0.85, 0.36, "#984bdf", 160);
-petal(2.84, 0.85, 0.36, "#984bdf", 160);
-petal(1.15, 0.72, 0.3, "#d4a4ff", 140);
-petal(1.95, 0.72, 0.3, "#d4a4ff", 140);
-
-// Flower center
-petal(0, 0.22, 0.16, "#f4c6ff", 70);
-
-// Stem
-for (let i = 0; i < 100; i++) {
-  const t = i / 100;
-  pts.push({
-    x: Math.sin(t * 3) * 0.04,
-    y: 0.25 + t * 1.3,
-    z: rand(-0.02, 0.02),
-    color: "#7950a9",
-    ch: "|"
-  });
-}
-
-let angle = 0;
-let last = 0;
-
-function draw(time) {
-  requestAnimationFrame(draw);
-
-  // Limit rendering to about 30 FPS
-  if (time - last < 33) return;
-  last = time;
-
-  ctx.fillStyle = "#08050c";
-  ctx.fillRect(0, 0, w, h);
-
-  angle += 0.018;
-
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-
-  // Draw particles without sorting or expensive shadows
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i];
-
-    const x = p.x * cos - p.z * sin;
-    const z = p.x * sin + p.z * cos;
-
-    const perspective = 1 / (1 + z * 0.25);
-    const px = w / 2 + x * scale * perspective;
-    const py = h / 2 + p.y * scale * perspective;
-
-    ctx.fillStyle = p.color;
-    ctx.globalAlpha = 0.85;
-    ctx.font = "10px monospace";
-    ctx.fillText(p.ch, px, py);
+// Orchid flower with five petals + contrasting center
+function orchid(x,y,z,size,seed=0) {
+  // Back petals
+  for(let k=0;k<3;k++) {
+    petal(x,y,z,
+      k*2.1+seed,
+      size*0.62,
+      size*0.34,
+      PURPLE[k%PURPLE.length],130);
   }
 
-  ctx.globalAlpha = 1;
+  // Front petals
+  for(let k=0;k<2;k++) {
+    petal(x,y,z+0.05,
+      k*3.0+seed+0.4,
+      size*0.55,
+      size*0.28,
+      PURPLE[(k+2)%PURPLE.length],110);
+  }
+
+  // Center
+  for(let i=0;i<80;i++) {
+    const a=random(0,Math.PI*2);
+    const r=random(0,size*0.16);
+    add(x+Math.cos(a)*r,y+Math.sin(a)*r,z+0.12,
+      i%2 ? "#f0c7ff":"#ffb9ed",
+      ["*","+","@","x"][i%4]);
+  }
+
+  // Orchid lip
+  for(let i=0;i<60;i++) {
+    const t=random(-1,1);
+    add(x+t*size*0.18,y-size*0.12+random(-0.08,0.08),
+      z+0.14,"#e7a3ff",["o","&","*"][i%3]);
+  }
 }
 
-requestAnimationFrame(draw);
+// Flower positions, arranged like a real bouquet
+orchid(-1.45,-2.5,0.05,0.85,0.2);
+orchid(-0.72,-3.15,0.1,0.98,1.1);
+orchid( 0.15,-2.35,0.15,1.05,0.5);
+orchid( 1.15,-3.05,0.1,0.95,2.2);
+orchid( 1.75,-2.25,0.0,0.78,0.9);
+orchid(-1.15,-1.75,-0.1,0.76,1.7);
+orchid( 0.65,-1.7,-0.05,0.78,0.1);
+
+// Small filler flowers
+function tinyFlower(x,y,z) {
+  for(let k=0;k<5;k++) {
+    const a=k*Math.PI*2/5;
+    for(let i=0;i<8;i++) {
+      const r=random(0.03,0.15);
+      add(x+Math.cos(a)*r,y+Math.sin(a)*r,z,
+        WHITE[k%WHITE.length],".");
+    }
+  }
+  add(x,y,z+0.03,"#e9cfff","*");
+}
+
+for(let i=0;i<80;i++) {
+  tinyFlower(random(-2,2),random(-3.6,-1.2),random(-0.4,0.4));
+}
+
+// Leaves
+function leaf(x,y,z,angle,length,width,color) {
+  for(let i=0;i<180;i++) {
+    const t=Math.random();
+    const side=random(-1,1);
+    const spread=Math.sin(t*Math.PI)*width*side;
+    const px=t*length;
+    const rx=px*Math.cos(angle)-spread*Math.sin(angle);
+    const ry=px*Math.sin(angle)+spread*Math.cos(angle);
+    add(x+rx,y+ry,z+random(-0.03,0.03),
+      color,["/", "\\","~","-"][i%4]);
+  }
+}
+
+leaf(-1.3,-1.1,0.0,2.5,1.25,0.24,GREEN[1]);
+leaf(-0.6,-1.0,0.0,0.3,1.2,0.25,GREEN[2]);
+leaf( 0.6,-1.0,0.0,-0.6,1.35,0.24,GREEN[1]);
+leaf( 1.2,-1.2,0.0,-2.4,1.1,0.22,GREEN[2]);
+leaf(-0.1,-0.8,0.1,1.7,0.9,0.2,GREEN[3]);
+
+// Curved stems
+function stem(x1,y1,x2,y2,z,color) {
+  for(let i=0;i<300;i++) {
+    const t=i/300;
+    const x=x1+(x2-x1)*t+Math.sin(t*4)*0.08;
+    const y=y1+(y2-y1)*t;
+    add(x,y,z+random(-0.04,0.04),color,"|");
+  }
+}
+
+stem(-1.45,-2.5,-0.5,1.5,0,GREEN[1]);
+stem(-0.72,-3.15,-0.25,1.5,0,GREEN[2]);
+stem(0.15,-2.35,0,1.5,0,GREEN[1]);
+stem(1.15,-3.05,0.35,1.5,0,GREEN[2]);
+stem(1.75,-2.25,0.5,1.5,0,GREEN[1]);
+stem(-1.15,-1.75,-0.65,1.5,0,GREEN[2]);
+stem(0.65,-1.7,0.2,1.5,0,GREEN[1]);
+
+// Bouquet wrapper
+function wrapper() {
+  // Paper cone surface
+  for(let i=0;i<1400;i++) {
+    const t=Math.random();
+    const a=random(-1,1);
+    const y=0.25+t*2.1;
+    const width=0.25+t*1.15;
+    const x=a*width;
+
+    add(x,y,0.12+random(-0.03,0.03),
+      t>0.65 ? "#9a69cf":"#573578",
+      ["░","▒","▓","/","\\"][i%5]);
+  }
+
+  // Wrapper rim
+  for(let i=0;i<250;i++) {
+    const x=random(-1.2,1.2);
+    add(x,0.25,0.18,"#d5aaff","~");
+  }
+
+  // Ribbon
+  for(let i=0;i<150;i++) {
+    const t=random(-1,1);
+    add(t*0.45,1.15+Math.abs(t)*0.4,0.25,
+      "#e7b7ff",["*","@","&"][i%3]);
+  }
+}
+wrapper();
+
+// Floating sparkles
+for(let i=0;i<120;i++) {
+  add(random(-3,3),random(-4,3),random(-1,1),
+    "#b789ff",[".","·","+"][i%3]);
+}
+
+// Rendering
+function render(time) {
+  requestAnimationFrame(render);
+
+  if(time-lastFrame < 33) return;
+  lastFrame=time;
+
+  ctx.fillStyle="#08060c";
+  ctx.fillRect(0,0,innerWidth,innerHeight);
+
+  rotation+=0.012;
+
+  const cos=Math.cos(rotation);
+  const sin=Math.sin(rotation);
+
+  const depth=new Float32Array(cols*rows);
+  depth.fill(-Infinity);
+
+  const buffer=new Array(cols*rows);
+
+  for(const p of points) {
+    // Rotate bouquet around vertical axis
+    const x=p.x*cos-p.z*sin;
+    const z=p.x*sin+p.z*cos;
+
+    const perspective=4/(4+z);
+    const sx=Math.round(cols/2+x*scale*perspective);
+    const sy=Math.round(rows/2+(p.y+0.1)*scale*perspective);
+
+    if(sx<0||sy<0||sx>=cols||sy>=rows) continue;
+
+    const idx=sy*cols+sx;
+
+    if(z>depth[idx]) {
+      depth[idx]=z;
+      buffer[idx]=p;
+    }
+  }
+
+  // Draw character buffer
+  ctx.font=`${cellH}px monospace`;
+  ctx.textBaseline="top";
+
+  for(let y=0;y<rows;y++) {
+    for(let x=0;x<cols;x++) {
+      const p=buffer[y*cols+x];
+      if(!p) continue;
+
+      ctx.fillStyle=p.color;
+      ctx.fillText(p.char,x*cellW,y*cellH);
+    }
+  }
+}
+
+requestAnimationFrame(render);
+})();
 </script>
 </body>
 </html>
