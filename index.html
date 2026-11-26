@@ -1,281 +1,698 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Purple Orchid Bouquet</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>for Cath ♡</title>
+<meta name="description" content="A little bouquet of purple orchids, drawn in ASCII, spinning slowly — for Cath.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%AA%BB%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #08060c;
-}
-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
+  :root {
+    --night: #07040d;
+    --ink: #f4e9ff;
+    --lilac: #d8b4fe;
+    --violet: #a855f7;
+    --pink: #f9a8d4;
+    --spin-time: 44s;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 85% at 50% 6%, #1c0c30 0%, #110620 38%, #080410 70%, var(--night) 100%);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- background ---------- */
+
+  .bg {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: .42;
+  }
+
+  .orb-a {
+    width: 50vmax; height: 50vmax;
+    left: -16vmax; top: -20vmax;
+    background: radial-gradient(circle at 40% 40%, rgba(126,34,206,.5), transparent 68%);
+    animation: drift-a 30s ease-in-out infinite alternate;
+  }
+
+  .orb-b {
+    width: 44vmax; height: 44vmax;
+    right: -18vmax; bottom: -22vmax;
+    background: radial-gradient(circle at 55% 45%, rgba(88,28,135,.45), transparent 70%);
+    animation: drift-b 36s ease-in-out infinite alternate;
+  }
+
+  .sky { position: absolute; inset: 0; }
+
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #f3e8ff;
+    box-shadow: 0 0 6px rgba(233,213,255,.8), 0 0 14px rgba(168,85,247,.5);
+    animation: twinkle 7s ease-in-out infinite;
+  }
+
+  .confetti {
+    position: absolute;
+    color: var(--pink);
+    text-shadow: 0 0 12px rgba(249,168,212,.75);
+    animation: wander 14s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .confetti.faint { color: #e9d5ff; text-shadow: 0 0 10px rgba(216,180,254,.6); }
+
+  /* ---------- layout ---------- */
+
+  .page {
+    position: relative;
+    z-index: 2;
+    height: 100vh;
+    height: 100svh;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    justify-items: center;
+    padding: clamp(14px, 3vh, 36px) 14px clamp(20px, 4vh, 52px);
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 2200px;
+    perspective-origin: 50% 48%;
+  }
+
+  .halo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(72vmin, 690px);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(168,85,247,.22) 0%, rgba(126,34,206,.10) 46%, transparent 70%);
+    filter: blur(24px);
+    animation: breathe 10s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .tilt {
+    transform-style: preserve-3d;
+    transform: rotateX(-6deg);
+  }
+
+  .spinner {
+    position: relative;
+    display: grid;
+    transform-style: preserve-3d;
+    animation: spin var(--spin-time) linear infinite;
+    will-change: transform;
+  }
+
+  .face {
+    grid-area: 1 / 1;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .face.back { transform: rotateY(180deg); }
+
+  .art {
+    margin: 0;
+    white-space: pre;
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: min(1.5vw, 1.15vh);
+    line-height: 1;
+    letter-spacing: 0;
+    user-select: none;
+    filter:
+      drop-shadow(0 0 7px rgba(168,85,247,.35))
+      drop-shadow(0 0 26px rgba(109,40,217,.30));
+  }
+
+  /* ---------- ascii palette ---------- */
+
+  .blank { color: transparent; }
+
+  /* violet orchids */
+  .p0 { color: #6d28d9; }
+  .p1 { color: #8b5cf6; }
+  .p2 { color: #c4b5fd; }
+  .p3 { color: #ddd6fe; }
+
+  /* orchid purple */
+  .q0 { color: #7e22ce; }
+  .q1 { color: #a855f7; }
+  .q2 { color: #d8b4fe; }
+  .q3 { color: #e9d5ff; }
+
+  /* orchid magenta */
+  .m0 { color: #86198f; }
+  .m1 { color: #c026d3; }
+  .m2 { color: #e879f9; }
+  .m3 { color: #f5d0fe; }
+
+  /* lip and column */
+  .l0 { color: #86198f; }
+  .l1 { color: #d946ef; }
+  .l2 { color: #f5d0fe; }
+  .l3 { color: #fce7f3; }
+  .w  { color: #ffffff; }
+
+  /* stems and leaves */
+  .g0 { color: #166534; }
+  .g1 { color: #22c55e; }
+  .g2 { color: #4ade80; }
+  .g3 { color: #bbf7d0; }
+
+  /* ribbon */
+  .r0 { color: #86198f; }
+  .r1 { color: #c026d3; }
+  .r2 { color: #e879f9; }
+  .r3 { color: #f5d0fe; }
+
+  /* ---------- caption ---------- */
+
+  .caption {
+    margin: 0;
+    font-family: "Great Vibes", "Segoe Script", cursive;
+    font-size: clamp(30px, 3.4vw, 44px);
+    font-weight: 400;
+    line-height: 1;
+    color: #f7edff;
+    text-shadow:
+      0 0 18px rgba(192,132,252,.55),
+      0 0 48px rgba(139,92,246,.32);
+    animation: rise 1.6s .2s cubic-bezier(.2,.7,.2,1) both;
+  }
+
+  .caption .heart {
+    color: var(--pink);
+    font-family: "Segoe UI Symbol", system-ui, sans-serif;
+    font-size: .78em;
+    vertical-align: .08em;
+    margin-left: .1em;
+    text-shadow: 0 0 14px rgba(249,168,212,.85);
+  }
+
+  /* ---------- motion ---------- */
+
+  @keyframes spin {
+    from { transform: rotateY(0deg); }
+    to   { transform: rotateY(360deg); }
+  }
+
+  @keyframes breathe {
+    0%, 100% { transform: translate(-50%, -50%) scale(.95); opacity: .75; }
+    50%      { transform: translate(-50%, -50%) scale(1.05); opacity: 1; }
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: .14; transform: scale(.75); }
+    50%      { opacity: .85; transform: scale(1); }
+  }
+
+  @keyframes wander {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(-6deg); opacity: .18; }
+    50%      { transform: translate3d(8px, -18px, 0) rotate(10deg); opacity: .72; }
+  }
+
+  @keyframes drift-a {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to   { transform: translate3d(5vmax, 4vmax, 0) scale(1.12); }
+  }
+
+  @keyframes drift-b {
+    from { transform: translate3d(0, 0, 0) scale(1.06); }
+    to   { transform: translate3d(-4vmax, -5vmax, 0) scale(1); }
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spinner, .halo, .orb, .star, .confetti, .caption { animation: none !important; }
+    .confetti { opacity: .4; }
+  }
 </style>
 </head>
 <body>
-<canvas id="screen"></canvas>
+
+<div class="bg" aria-hidden="true">
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="sky" id="sky"></div>
+</div>
+
+<main class="page">
+  <div class="stage" role="img" aria-label="A bouquet of purple orchids drawn in ASCII, spinning slowly.">
+    <div class="halo" aria-hidden="true"></div>
+    <div class="tilt">
+      <div class="spinner">
+        <div class="face front"><pre class="art" id="front" aria-hidden="true"></pre></div>
+        <div class="face back"><pre class="art" id="back" aria-hidden="true"></pre></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="caption">for Cath <span class="heart">♡</span></p>
+</main>
 
 <script>
-(() => {
-"use strict";
+(function () {
+  "use strict";
 
-const canvas = document.getElementById("screen");
-const ctx = canvas.getContext("2d", { alpha: false });
+  /* ---------------- night sky ---------------- */
 
-const CHAR = " .,:;irsXA253hMHGS#9B&@";
-const points = [];
+  var sky = document.getElementById("sky");
 
-let cols, rows, cellW, cellH, scale;
-let lastFrame = 0;
-let rotation = 0;
-
-// Colors
-const PURPLE = ["#6933a0","#8750c5","#a76bdf","#c28cff","#d9b2ff"];
-const GREEN  = ["#285b38","#39734a","#4e9660","#79b982"];
-const WHITE  = ["#d9c8e8","#b8a2d2","#f1d9ff"];
-
-function random(a,b) { return a + Math.random()*(b-a); }
-
-function resize() {
-  const dpr = Math.min(devicePixelRatio || 1, 1.5);
-  canvas.width = innerWidth*dpr;
-  canvas.height = innerHeight*dpr;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-
-  // ASCII character grid
-  cellW = 8;
-  cellH = 13;
-  cols = Math.floor(innerWidth/cellW);
-  rows = Math.floor(innerHeight/cellH);
-
-  scale = Math.min(cols/9, rows/10);
-}
-addEventListener("resize",resize);
-resize();
-
-// Add a point to the bouquet
-function add(x,y,z,color,char) {
-  points.push({x,y,z,color,char});
-}
-
-// Filled petal in a local flower plane
-function petal(cx,cy,cz,angle,length,width,color,count=180) {
-  for(let i=0;i<count;i++) {
-    const t = Math.sqrt(Math.random());
-    const a = random(0,Math.PI*2);
-
-    // Elliptical petal
-    const px = Math.cos(a)*width*t;
-    const py = Math.sin(a)*length*t;
-
-    const rx = px*Math.cos(angle)-py*Math.sin(angle);
-    const ry = px*Math.sin(angle)+py*Math.cos(angle);
-
-    add(cx+rx,cy+ry,cz+random(-0.06,0.06),
-      color, CHAR[Math.floor(random(1,CHAR.length))]);
-  }
-}
-
-// Orchid flower with five petals + contrasting center
-function orchid(x,y,z,size,seed=0) {
-  // Back petals
-  for(let k=0;k<3;k++) {
-    petal(x,y,z,
-      k*2.1+seed,
-      size*0.62,
-      size*0.34,
-      PURPLE[k%PURPLE.length],130);
+  for (var i = 0; i < 44; i++) {
+    var star = document.createElement("i");
+    star.className = "star";
+    var sz = 1 + Math.random() * 1.6;
+    star.style.left = (Math.random() * 100).toFixed(2) + "%";
+    star.style.top = (Math.random() * 100).toFixed(2) + "%";
+    star.style.width = sz.toFixed(2) + "px";
+    star.style.height = sz.toFixed(2) + "px";
+    star.style.animationDelay = (-Math.random() * 7).toFixed(2) + "s";
+    star.style.animationDuration = (5 + Math.random() * 6).toFixed(2) + "s";
+    sky.appendChild(star);
   }
 
-  // Front petals
-  for(let k=0;k<2;k++) {
-    petal(x,y,z+0.05,
-      k*3.0+seed+0.4,
-      size*0.55,
-      size*0.28,
-      PURPLE[(k+2)%PURPLE.length],110);
+  var glyphs = ["♥", "♡", "✦"];
+  for (var j = 0; j < 15; j++) {
+    var bit = document.createElement("span");
+    bit.className = "confetti";
+    bit.textContent = glyphs[j % glyphs.length];
+    bit.style.left = (4 + Math.random() * 92).toFixed(2) + "%";
+    bit.style.top = (6 + Math.random() * 88).toFixed(2) + "%";
+    bit.style.fontSize = (9 + Math.random() * 11).toFixed(1) + "px";
+    bit.style.animationDelay = (-Math.random() * 14).toFixed(2) + "s";
+    bit.style.animationDuration = (11 + Math.random() * 9).toFixed(2) + "s";
+    if (j % 3 === 2) bit.className += " faint";
+    sky.appendChild(bit);
   }
 
-  // Center
-  for(let i=0;i<80;i++) {
-    const a=random(0,Math.PI*2);
-    const r=random(0,size*0.16);
-    add(x+Math.cos(a)*r,y+Math.sin(a)*r,z+0.12,
-      i%2 ? "#f0c7ff":"#ffb9ed",
-      ["*","+","@","x"][i%4]);
+  /* ---------------- ascii bouquet ----------------
+     Seven orchid sprays fanned from one ribbon. Each stem
+     carries two blooms; broad leaves sit underneath and a
+     bow ties it all. The shapes are sampled on a character
+     grid and every cell is tinted by which part it landed on.
+  -------------------------------------------------- */
+
+  var W = 110;                 // characters across
+  var H = 68;                  // characters down
+  var SS = 2;                  // supersampling per cell
+  var HALF_W = 0.5;            // art is square in character-cell terms
+  var RAMP = " .:-=+*#%@";     // dark -> bright
+
+  var grid = new Array(W * H);
+
+  var PALS = [
+    ["p0", "p1", "p2", "p3"],  // violet
+    ["q0", "q1", "q2", "q3"],  // purple
+    ["m0", "m1", "m2", "m3"]   // orchid magenta
+  ];
+
+  /* lip and column colours */
+  var LIP = ["l0", "l1", "l2", "l3"];
+
+  var TIE = { x: 0, y: -0.235 };
+
+  /* where the ribbon sits, the sprays fan out to these tips */
+  var STEMS = [
+    { tx: -0.345, ty: 0.100 },
+    { tx: -0.235, ty: 0.205 },
+    { tx: -0.120, ty: 0.290 },
+    { tx:  0.000, ty: 0.330 },
+    { tx:  0.120, ty: 0.290 },
+    { tx:  0.235, ty: 0.205 },
+    { tx:  0.345, ty: 0.100 }
+  ];
+
+  var TIP_PAL  = [2, 0, 1, 0, 1, 0, 2];
+  var INNER_PAL = [0, 1, 2, 1, 2, 1, 0];
+
+  var BLOOMS = [];
+
+  for (var si = 0; si < STEMS.length; si++) {
+    var st = STEMS[si];
+    var cpx = st.tx * 0.34;
+    var cpy = (TIE.y + st.ty) * 0.5 - 0.02;
+
+    /* the bloom at the tip of the spray */
+    BLOOMS.push({
+      x: st.tx,
+      y: st.ty,
+      s: 0.118,
+      r: st.tx * 58,
+      ink: 0.95,
+      pal: TIP_PAL[si]
+    });
+
+    /* a second, smaller bloom a little further down the stem */
+    BLOOMS.push({
+      x: bez(0.80, 0, cpx, st.tx),
+      y: bez(0.80, TIE.y, cpy, st.ty),
+      s: 0.092,
+      r: st.tx * 36 + (st.tx > 0 ? 12 : -12),
+      ink: 0.86,
+      pal: INNER_PAL[si]
+    });
   }
 
-  // Orchid lip
-  for(let i=0;i<60;i++) {
-    const t=random(-1,1);
-    add(x+t*size*0.18,y-size*0.12+random(-0.08,0.08),
-      z+0.14,"#e7a3ff",["o","&","*"][i%3]);
+  function hashNoise(a, b) {
+    var v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return v - Math.floor(v);
   }
-}
 
-// Flower positions, arranged like a real bouquet
-orchid(-1.45,-2.5,0.05,0.85,0.2);
-orchid(-0.72,-3.15,0.1,0.98,1.1);
-orchid( 0.15,-2.35,0.15,1.05,0.5);
-orchid( 1.15,-3.05,0.1,0.95,2.2);
-orchid( 1.75,-2.25,0.0,0.78,0.9);
-orchid(-1.15,-1.75,-0.1,0.76,1.7);
-orchid( 0.65,-1.7,-0.05,0.78,0.1);
+  /* one petal / sepal: a tapered teardrop growing out of a bloom's heart */
+  function petal(px, py, angleDeg, len, wid, o) {
+    o = o || {};
+    var a = angleDeg * Math.PI / 180;
+    var dx = Math.sin(a);
+    var dy = Math.cos(a);
+    var u = px * dx + py * dy;
+    var v = -px * dy + py * dx;
 
-// Small filler flowers
-function tinyFlower(x,y,z) {
-  for(let k=0;k<5;k++) {
-    const a=k*Math.PI*2/5;
-    for(let i=0;i<8;i++) {
-      const r=random(0.03,0.15);
-      add(x+Math.cos(a)*r,y+Math.sin(a)*r,z,
-        WHITE[k%WHITE.length],".");
+    var base = o.base === undefined ? 0.05 : o.base;
+    if (u < -base || u > len) return 0;
+
+    var t = (u + base) / (len + base);
+    var hw = wid * Math.pow(Math.sin(Math.PI * t), o.p === undefined ? 0.7 : o.p);
+    hw *= 1 - (o.taper === undefined ? 0.15 : o.taper) * t;
+    if (o.frill) hw += o.frill * 0.016 * Math.sin(t * 26 + (o.phase || 0));
+    if (hw <= 0) return 0;
+
+    var vv = v - (o.curve || 0) * t * t;
+    var d = Math.abs(vv) / hw;
+    if (d > 1) return 0;
+
+    var ink = o.ink === undefined ? 0.8 : o.ink;
+    var fill = 0.28 + 0.30 * (1 - d * d);
+    if (d > 0.78) fill = 1.00;   // bright rim, soft dark heart
+    return Math.min(1, ink * fill);
+  }
+
+  /* a phalaenopsis-ish orchid, local coordinates, +y = up.
+     Each petal type carries its own part id so the cells can be
+     tinted separately: 1 dorsal, 2/3 petals, 4/5 sepals, 6 lip, 7 column. */
+  var _pv = 0;
+  var _pp = 0;
+
+  function probe(x, y) {
+    _pv = 0;
+    _pp = 0;
+    var f;
+
+    f = petal(x, y, 0, 0.78, 0.115, { p: 0.55, taper: 0.38, base: 0.02, ink: 0.70 });
+    if (f > _pv) { _pv = f; _pp = 1; }
+
+    f = petal(x, y, 74, 0.74, 0.235, { p: 0.50, taper: 0.04, ink: 0.94 });
+    if (f > _pv) { _pv = f; _pp = 2; }
+
+    f = petal(x, y, -74, 0.74, 0.235, { p: 0.50, taper: 0.04, ink: 0.94 });
+    if (f > _pv) { _pv = f; _pp = 3; }
+
+    f = petal(x, y, 140, 0.66, 0.100, { p: 0.60, taper: 0.34, curve: 0.03, ink: 0.62 });
+    if (f > _pv) { _pv = f; _pp = 4; }
+
+    f = petal(x, y, -140, 0.66, 0.100, { p: 0.60, taper: 0.34, curve: -0.03, ink: 0.62 });
+    if (f > _pv) { _pv = f; _pp = 5; }
+
+    f = petal(x, y, 180, 0.44, 0.170, { p: 0.45, taper: -0.12, frill: 2.6, base: 0.08, ink: 1.00 });
+    if (f > _pv) { _pv = f; _pp = 6; }
+
+    if (x * x + (y - 0.01) * (y - 0.01) < 0.085 * 0.085) {
+      _pv = 1;
+      _pp = 7;
     }
-  }
-  add(x,y,z+0.03,"#e9cfff","*");
-}
 
-for(let i=0;i<80;i++) {
-  tinyFlower(random(-2,2),random(-3.6,-1.2),random(-0.4,0.4));
-}
-
-// Leaves
-function leaf(x,y,z,angle,length,width,color) {
-  for(let i=0;i<180;i++) {
-    const t=Math.random();
-    const side=random(-1,1);
-    const spread=Math.sin(t*Math.PI)*width*side;
-    const px=t*length;
-    const rx=px*Math.cos(angle)-spread*Math.sin(angle);
-    const ry=px*Math.sin(angle)+spread*Math.cos(angle);
-    add(x+rx,y+ry,z+random(-0.03,0.03),
-      color,["/", "\\","~","-"][i%4]);
-  }
-}
-
-leaf(-1.3,-1.1,0.0,2.5,1.25,0.24,GREEN[1]);
-leaf(-0.6,-1.0,0.0,0.3,1.2,0.25,GREEN[2]);
-leaf( 0.6,-1.0,0.0,-0.6,1.35,0.24,GREEN[1]);
-leaf( 1.2,-1.2,0.0,-2.4,1.1,0.22,GREEN[2]);
-leaf(-0.1,-0.8,0.1,1.7,0.9,0.2,GREEN[3]);
-
-// Curved stems
-function stem(x1,y1,x2,y2,z,color) {
-  for(let i=0;i<300;i++) {
-    const t=i/300;
-    const x=x1+(x2-x1)*t+Math.sin(t*4)*0.08;
-    const y=y1+(y2-y1)*t;
-    add(x,y,z+random(-0.04,0.04),color,"|");
-  }
-}
-
-stem(-1.45,-2.5,-0.5,1.5,0,GREEN[1]);
-stem(-0.72,-3.15,-0.25,1.5,0,GREEN[2]);
-stem(0.15,-2.35,0,1.5,0,GREEN[1]);
-stem(1.15,-3.05,0.35,1.5,0,GREEN[2]);
-stem(1.75,-2.25,0.5,1.5,0,GREEN[1]);
-stem(-1.15,-1.75,-0.65,1.5,0,GREEN[2]);
-stem(0.65,-1.7,0.2,1.5,0,GREEN[1]);
-
-// Bouquet wrapper
-function wrapper() {
-  // Paper cone surface
-  for(let i=0;i<1400;i++) {
-    const t=Math.random();
-    const a=random(-1,1);
-    const y=0.25+t*2.1;
-    const width=0.25+t*1.15;
-    const x=a*width;
-
-    add(x,y,0.12+random(-0.03,0.03),
-      t>0.65 ? "#9a69cf":"#573578",
-      ["░","▒","▓","/","\\"][i%5]);
+    return _pv;
   }
 
-  // Wrapper rim
-  for(let i=0;i<250;i++) {
-    const x=random(-1.2,1.2);
-    add(x,0.25,0.18,"#d5aaff","~");
+  function bloomProbe(x, y, b) {
+    var dx = x - b.x;
+    var dy = y - b.y;
+    var a = b.r * Math.PI / 180;
+    var cs = Math.cos(a);
+    var sn = Math.sin(a);
+    var lx = (dx * cs + dy * sn) / b.s;
+    var ly = (-dx * sn + dy * cs) / b.s;
+    return probe(lx, ly) * b.ink;
   }
 
-  // Ribbon
-  for(let i=0;i<150;i++) {
-    const t=random(-1,1);
-    add(t*0.45,1.15+Math.abs(t)*0.4,0.25,
-      "#e7b7ff",["*","@","&"][i%3]);
+  function setCell(c, r, ch, cls) {
+    if (c < 0 || c >= W || r < 0 || r >= H) return;
+    grid[r * W + c] = { ch: ch, cls: cls };
   }
-}
-wrapper();
 
-// Floating sparkles
-for(let i=0;i<120;i++) {
-  add(random(-3,3),random(-4,3),random(-1,1),
-    "#b789ff",[".","·","+"][i%3]);
-}
+  function cellOf(x, y) {
+    return {
+      c: Math.round(((x / HALF_W) + 1) * 0.5 * W - 0.5),
+      r: Math.round((0.5 - y) * H - 0.5)
+    };
+  }
 
-// Rendering
-function render(time) {
-  requestAnimationFrame(render);
+  /* point on a quadratic curve */
+  function bez(t, a, b, c) {
+    var mt = 1 - t;
+    return mt * mt * a + 2 * mt * t * b + t * t * c;
+  }
 
-  if(time-lastFrame < 33) return;
-  lastFrame=time;
+  /* draw a stroked curve on the character grid */
+  function stroke(x0, y0, cx, cy, x1, y1, cls) {
+    var steps = 200;
+    var prev = cellOf(x0, y0);
 
-  ctx.fillStyle="#08060c";
-  ctx.fillRect(0,0,innerWidth,innerHeight);
+    for (var i = 1; i <= steps; i++) {
+      var t = i / steps;
+      var mt = 1 - t;
+      var x = mt * mt * x0 + 2 * mt * t * cx + t * t * x1;
+      var y = mt * mt * y0 + 2 * mt * t * cy + t * t * y1;
+      var p = cellOf(x, y);
+      var dc = p.c - prev.c;
+      var dr = p.r - prev.r;
+      if (dc === 0 && dr === 0) continue;
 
-  rotation+=0.012;
+      var ch;
+      if (Math.abs(dr) > 1.6 * Math.abs(dc)) ch = "|";
+      else if (dc * dr > 0) ch = "\\";
+      else ch = "/";
 
-  const cos=Math.cos(rotation);
-  const sin=Math.sin(rotation);
-
-  const depth=new Float32Array(cols*rows);
-  depth.fill(-Infinity);
-
-  const buffer=new Array(cols*rows);
-
-  for(const p of points) {
-    // Rotate bouquet around vertical axis
-    const x=p.x*cos-p.z*sin;
-    const z=p.x*sin+p.z*cos;
-
-    const perspective=4/(4+z);
-    const sx=Math.round(cols/2+x*scale*perspective);
-    const sy=Math.round(rows/2+(p.y+0.1)*scale*perspective);
-
-    if(sx<0||sy<0||sx>=cols||sy>=rows) continue;
-
-    const idx=sy*cols+sx;
-
-    if(z>depth[idx]) {
-      depth[idx]=z;
-      buffer[idx]=p;
+      setCell(Math.round(p.c), Math.round(p.r), ch, cls);
+      prev = p;
     }
   }
 
-  // Draw character buffer
-  ctx.font=`${cellH}px monospace`;
-  ctx.textBaseline="top";
+  /* paint a sampled shape (leaves, ribbon) in a palette */
+  function paintShape(field, pal) {
+    for (var r = 0; r < H; r++) {
+      for (var c = 0; c < W; c++) {
+        var X = ((c + 0.5) / W - 0.5) * 2 * HALF_W;
+        var Y = 0.5 - (r + 0.5) / H;
 
-  for(let y=0;y<rows;y++) {
-    for(let x=0;x<cols;x++) {
-      const p=buffer[y*cols+x];
-      if(!p) continue;
+        var v = 0;
+        for (var sy = 0; sy < SS; sy++) {
+          for (var sx = 0; sx < SS; sx++) {
+            var px = ((c + (sx + 0.5) / SS) / W - 0.5) * 2 * HALF_W;
+            var py = 0.5 - (r + (sy + 0.5) / SS) / H;
+            v += field(px, py);
+          }
+        }
+        v /= SS * SS;
+        if (v < 0.06) continue;
 
-      ctx.fillStyle=p.color;
-      ctx.fillText(p.char,x*cellW,y*cellH);
+        var shade = v > 0.86 ? 3 : v > 0.58 ? 2 : v > 0.30 ? 1 : 0;
+        var idx = Math.round(Math.min(1, v) * (RAMP.length - 1));
+        setCell(c, r, RAMP.charAt(idx), pal[shade]);
+      }
     }
   }
-}
 
-requestAnimationFrame(render);
+  /* leaves, tucked in under the blooms */
+
+  var LEAVES = [
+    { bx: -0.010, by: -0.050, a: -116, len: 0.255, wid: 0.040 },
+    { bx:  0.010, by: -0.050, a:  116, len: 0.255, wid: 0.040 },
+    { bx: -0.005, by: -0.265, a: -143, len: 0.255, wid: 0.046 },
+    { bx:  0.005, by: -0.265, a:  143, len: 0.255, wid: 0.046 }
+  ];
+
+  for (var li = 0; li < LEAVES.length; li++) {
+    (function (L) {
+      paintShape(function (x, y) {
+        return petal(x - L.bx, y - L.by, L.a, L.len, L.wid,
+                     { p: 0.72, taper: 0.58, ink: 0.95 });
+      }, ["g0", "g1", "g2", "g3"]);
+    })(LEAVES[li]);
+  }
+
+  /* stems: one spray per tip, gathered at the ribbon */
+
+  for (var bi2 = 0; bi2 < STEMS.length; bi2++) {
+    var sp = STEMS[bi2];
+    stroke(0, TIE.y, sp.tx * 0.34, (TIE.y + sp.ty) * 0.5 - 0.02, sp.tx, sp.ty,
+           bi2 % 2 ? "g1" : "g2");
+  }
+
+  /* stems below the ribbon, falling into a bunch */
+
+  var LOW = [-0.150, -0.075, 0.000, 0.075, 0.150];
+  for (var lj = 0; lj < LOW.length; lj++) {
+    stroke(TIE.x, TIE.y, LOW[lj] * 0.55, -0.355, LOW[lj], -0.478,
+           lj % 2 ? "g2" : "g1");
+  }
+
+  /* the blooms, sampled with the char grid */
+
+  for (var r = 0; r < H; r++) {
+    for (var c = 0; c < W; c++) {
+      var acc = 0;
+      var bestScore = 0;
+      var bestI = -1;
+      var bestPart = 0;
+
+      for (var sy2 = 0; sy2 < SS; sy2++) {
+        for (var sx2 = 0; sx2 < SS; sx2++) {
+          var qx = ((c + (sx2 + 0.5) / SS) / W - 0.5) * 2 * HALF_W;
+          var qy = 0.5 - (r + (sy2 + 0.5) / SS) / H;
+
+          var m = 0;
+          for (var m2 = 0; m2 < BLOOMS.length; m2++) {
+            var f2 = bloomProbe(qx, qy, BLOOMS[m2]);
+            if (f2 > bestScore) { bestScore = f2; bestI = m2; bestPart = _pp; }
+            if (f2 > m) m = f2;
+          }
+          acc += m;
+        }
+      }
+
+      var v = acc / (SS * SS);
+      if (v < 0.05 || bestI < 0) continue;
+
+      var idx = Math.round(v * (RAMP.length - 1) + (hashNoise(c, r) - 0.5) * 0.9);
+      if (idx < 0) idx = 0;
+      if (idx > RAMP.length - 1) idx = RAMP.length - 1;
+
+      var shade = v > 0.88 ? 3 : v > 0.60 ? 2 : v > 0.30 ? 1 : 0;
+      var cls;
+
+      if (bestPart === 7) {
+        cls = "w";
+      } else if (bestPart === 6) {
+        cls = LIP[Math.min(3, shade + 1)];
+      } else {
+        if (bestPart === 1 || bestPart === 4 || bestPart === 5) shade = Math.max(0, shade - 1);
+        cls = PALS[BLOOMS[bestI].pal][shade];
+      }
+
+      setCell(c, r, RAMP.charAt(idx), cls);
+    }
+  }
+
+  /* ribbon: a band round the stems, a bow, a knot, two tails */
+
+  for (var rr2 = 0; rr2 < H; rr2++) {
+    for (var cc2 = 0; cc2 < W; cc2++) {
+      var bx = ((cc2 + 0.5) / W - 0.5) * 2 * HALF_W;
+      var by = 0.5 - (rr2 + 0.5) / H;
+
+      if (Math.abs(bx - TIE.x) < 0.082 && Math.abs(by - TIE.y) < 0.021) {
+        var edge = Math.abs(by - TIE.y) > 0.013;
+        setCell(cc2, rr2, edge ? "=" : "-", edge ? "r1" : "r2");
+      }
+    }
+  }
+
+  var BOW = [
+    { a:  104, len: 0.072, wid: 0.038 },
+    { a: -104, len: 0.072, wid: 0.038 }
+  ];
+
+  for (var wi = 0; wi < BOW.length; wi++) {
+    (function (B) {
+      paintShape(function (x, y) {
+        return petal(x - TIE.x, y - TIE.y, B.a, B.len, B.wid,
+                     { p: 0.60, taper: 0.14, ink: 1 });
+      }, ["r0", "r1", "r2", "r3"]);
+    })(BOW[wi]);
+  }
+
+  paintShape(function (x, y) {
+    var dx = x - TIE.x;
+    var dy = y - TIE.y;
+    return Math.abs(dx) * 1.5 + Math.abs(dy) < 0.026 ? 1 : 0;
+  }, ["r0", "r1", "r2", "r3"]);
+
+  stroke(TIE.x - 0.014, TIE.y - 0.020, TIE.x - 0.060, TIE.y - 0.100,
+         TIE.x - 0.092, TIE.y - 0.168, "r1");
+  stroke(TIE.x + 0.014, TIE.y - 0.020, TIE.x + 0.060, TIE.y - 0.100,
+         TIE.x + 0.092, TIE.y - 0.168, "r2");
+
+  /* ---------------- turn the grid into markup ---------------- */
+
+  function esc(ch) {
+    if (ch === "&") return "&amp;";
+    if (ch === "<") return "&lt;";
+    if (ch === ">") return "&gt;";
+    return ch;
+  }
+
+  function buildHTML() {
+    var html = "";
+    for (var rr = 0; rr < H; rr++) {
+      var runCls = null;
+      var run = "";
+      for (var cc = 0; cc < W; cc++) {
+        var cell = grid[rr * W + cc];
+        var ch = cell ? cell.ch : " ";
+        var cls = cell ? cell.cls : "blank";
+
+        if (cls !== runCls) {
+          if (runCls) html += '<span class="' + runCls + '">' + run + "</span>";
+          runCls = cls;
+          run = esc(ch);
+        } else {
+          run += esc(ch);
+        }
+      }
+      if (runCls) html += '<span class="' + runCls + '">' + run + "</span>";
+      html += "\n";
+    }
+    return html;
+  }
+
+  var markup = buildHTML();
+  document.getElementById("front").innerHTML = markup;
+  document.getElementById("back").innerHTML = markup;
 })();
 </script>
 </body>
