@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Purple Orchid</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #08040d;
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: monospace;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.label {
+  position: absolute;
+  bottom: 35px;
+  width: 100%;
+  text-align: center;
+  color: #c58aff;
+  letter-spacing: 5px;
+  font-size: 12px;
+  opacity: 0.65;
+  text-shadow: 0 0 12px #9c42ff;
+}
+
+</style>
+</head>
+
+<body>
+
+<canvas id="flower"></canvas>
+<div class="label">PURPLE ORCHID</div>
+
+<script>
+const canvas = document.getElementById("flower");
+const ctx = canvas.getContext("2d");
+
+let W, H;
+
+function resize() {
+  W = canvas.width = window.innerWidth * devicePixelRatio;
+  H = canvas.height = window.innerHeight * devicePixelRatio;
+}
+resize();
+window.addEventListener("resize", resize);
+
+const particles = [];
+const symbols = ["*", ".", ":", "+", "·", "×", "░"];
+
+function random(min, max) {
+  return Math.random() * (max - min) + min;
+}
+
+// Create orchid petals
+function createPetal(angle, length, width, color) {
+  for (let i = 0; i < 1300; i++) {
+    const u = Math.random();
+    const v = random(-1, 1);
+
+    const spread = Math.sin(u * Math.PI) * width * v;
+    const radius = u * length;
+
+    const x = Math.cos(angle) * radius - Math.sin(angle) * spread;
+    const y = Math.sin(angle) * radius + Math.cos(angle) * spread;
+    const z = Math.sin(u * Math.PI) * 0.18 + random(-0.06, 0.06);
+
+    particles.push({
+      x, y, z,
+      color,
+      char: symbols[Math.floor(Math.random() * symbols.length)],
+      size: random(0.7, 1.7)
+    });
+  }
+}
+
+// Outer orchid petals
+createPetal(0, 1.05, 0.38, "#b46aff");
+createPetal(2.1, 0.95, 0.35, "#8d43d8");
+createPetal(4.2, 0.95, 0.36, "#a85aff");
+
+// Inner petals
+createPetal(1.05, 0.72, 0.26, "#d4a2ff");
+createPetal(3.15, 0.72, 0.26, "#c084fc");
+
+// Orchid center / lip
+for (let i = 0; i < 500; i++) {
+  const a = random(0, Math.PI * 2);
+  const r = random(0, 0.18);
+
+  particles.push({
+    x: Math.cos(a) * r,
+    y: Math.sin(a) * r,
+    z: random(-0.12, 0.15),
+    color: Math.random() > 0.5 ? "#f0c8ff" : "#ffb6ed",
+    char: symbols[Math.floor(Math.random() * symbols.length)],
+    size: random(1, 2)
+  });
+}
+
+// Stem
+for (let i = 0; i < 500; i++) {
+  const u = Math.random();
+
+  particles.push({
+    x: Math.sin(u * 5) * 0.08,
+    y: -0.35 - u * 1.3,
+    z: random(-0.06, 0.06),
+    color: "#7135a0",
+    char: "|",
+    size: 1
+  });
+}
+
+let rotation = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  ctx.fillStyle = "rgba(8,4,13,0.25)";
+  ctx.fillRect(0, 0, W, H);
+
+  rotation += 0.008;
+
+  const scale = Math.min(W, H) * 0.34;
+
+  const projected = particles.map(p => {
+    // Rotate around Y
+    let x = p.x * Math.cos(rotation) - p.z * Math.sin(rotation);
+    let z = p.x * Math.sin(rotation) + p.z * Math.cos(rotation);
+
+    // Slight X rotation
+    let y = p.y * Math.cos(0.25) - z * Math.sin(0.25);
+    z = p.y * Math.sin(0.25) + z * Math.cos(0.25);
+
+    const perspective = 3 / (3 + z);
+
+    return {
+      x: W / 2 + x * scale * perspective,
+      y: H / 2 + y * scale * perspective,
+      z,
+      color: p.color,
+      char: p.char,
+      size: p.size * perspective
+    };
+  });
+
+  // Draw back particles first
+  projected.sort((a, b) => a.z - b.z);
+
+  for (const p of projected) {
+    ctx.font = `${Math.max(6, p.size * 9 * devicePixelRatio)}px monospace`;
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = 0.7 + Math.random() * 0.3;
+    ctx.shadowBlur = 8 * devicePixelRatio;
+    ctx.shadowColor = p.color;
+    ctx.fillText(p.char, p.x, p.y);
+  }
+
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+}
+
+animate();
+</script>
+
+</body>
+</html>
