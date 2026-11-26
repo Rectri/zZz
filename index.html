@@ -1,183 +1,150 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purple Orchid</title>
 
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
-  background: #08040d;
+  background: #08050c;
   overflow: hidden;
-  height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-family: monospace;
 }
 
 canvas {
-  width: 100%;
-  height: 100%;
+  display: block;
+  width: 100vw;
+  height: 100vh;
 }
 
 .label {
-  position: absolute;
-  bottom: 35px;
+  position: fixed;
+  bottom: 30px;
   width: 100%;
   text-align: center;
-  color: #c58aff;
+  color: #bd8cff;
+  font: 12px monospace;
   letter-spacing: 5px;
-  font-size: 12px;
-  opacity: 0.65;
-  text-shadow: 0 0 12px #9c42ff;
+  text-shadow: 0 0 8px #8b45ff;
 }
-
 </style>
 </head>
 
 <body>
-
-<canvas id="flower"></canvas>
+<canvas id="c"></canvas>
 <div class="label">PURPLE ORCHID</div>
 
 <script>
-const canvas = document.getElementById("flower");
-const ctx = canvas.getContext("2d");
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d", { alpha: false });
 
-let W, H;
+let w, h, scale;
 
 function resize() {
-  W = canvas.width = window.innerWidth * devicePixelRatio;
-  H = canvas.height = window.innerHeight * devicePixelRatio;
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  w = window.innerWidth;
+  h = window.innerHeight;
+
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  scale = Math.min(w, h) * 0.34;
 }
 resize();
 window.addEventListener("resize", resize);
 
-const particles = [];
-const symbols = ["*", ".", ":", "+", "·", "×", "░"];
+// Lightweight particle collection
+const pts = [];
+const chars = ["·", ".", "*", "+", "×"];
 
-function random(min, max) {
-  return Math.random() * (max - min) + min;
+function rand(a, b) {
+  return a + Math.random() * (b - a);
 }
 
-// Create orchid petals
-function createPetal(angle, length, width, color) {
-  for (let i = 0; i < 1300; i++) {
-    const u = Math.random();
-    const v = random(-1, 1);
+// Petal points
+function petal(angle, length, width, color, count = 160) {
+  for (let i = 0; i < count; i++) {
+    const t = Math.random();
+    const side = rand(-1, 1);
 
-    const spread = Math.sin(u * Math.PI) * width * v;
-    const radius = u * length;
+    const spread = Math.sin(t * Math.PI) * width * side;
+    const r = t * length;
 
-    const x = Math.cos(angle) * radius - Math.sin(angle) * spread;
-    const y = Math.sin(angle) * radius + Math.cos(angle) * spread;
-    const z = Math.sin(u * Math.PI) * 0.18 + random(-0.06, 0.06);
-
-    particles.push({
-      x, y, z,
+    pts.push({
+      x: Math.cos(angle) * r - Math.sin(angle) * spread,
+      y: Math.sin(angle) * r + Math.cos(angle) * spread,
+      z: rand(-0.08, 0.08),
       color,
-      char: symbols[Math.floor(Math.random() * symbols.length)],
-      size: random(0.7, 1.7)
+      ch: chars[Math.random() * chars.length | 0]
     });
   }
 }
 
-// Outer orchid petals
-createPetal(0, 1.05, 0.38, "#b46aff");
-createPetal(2.1, 0.95, 0.35, "#8d43d8");
-createPetal(4.2, 0.95, 0.36, "#a85aff");
+// Orchid petals
+petal(-Math.PI / 2, 1.05, 0.42, "#bd82ff", 220);
+petal(0.3, 0.85, 0.36, "#984bdf", 160);
+petal(2.84, 0.85, 0.36, "#984bdf", 160);
+petal(1.15, 0.72, 0.3, "#d4a4ff", 140);
+petal(1.95, 0.72, 0.3, "#d4a4ff", 140);
 
-// Inner petals
-createPetal(1.05, 0.72, 0.26, "#d4a2ff");
-createPetal(3.15, 0.72, 0.26, "#c084fc");
-
-// Orchid center / lip
-for (let i = 0; i < 500; i++) {
-  const a = random(0, Math.PI * 2);
-  const r = random(0, 0.18);
-
-  particles.push({
-    x: Math.cos(a) * r,
-    y: Math.sin(a) * r,
-    z: random(-0.12, 0.15),
-    color: Math.random() > 0.5 ? "#f0c8ff" : "#ffb6ed",
-    char: symbols[Math.floor(Math.random() * symbols.length)],
-    size: random(1, 2)
-  });
-}
+// Flower center
+petal(0, 0.22, 0.16, "#f4c6ff", 70);
 
 // Stem
-for (let i = 0; i < 500; i++) {
-  const u = Math.random();
-
-  particles.push({
-    x: Math.sin(u * 5) * 0.08,
-    y: -0.35 - u * 1.3,
-    z: random(-0.06, 0.06),
-    color: "#7135a0",
-    char: "|",
-    size: 1
+for (let i = 0; i < 100; i++) {
+  const t = i / 100;
+  pts.push({
+    x: Math.sin(t * 3) * 0.04,
+    y: 0.25 + t * 1.3,
+    z: rand(-0.02, 0.02),
+    color: "#7950a9",
+    ch: "|"
   });
 }
 
-let rotation = 0;
+let angle = 0;
+let last = 0;
 
-function animate() {
-  requestAnimationFrame(animate);
+function draw(time) {
+  requestAnimationFrame(draw);
 
-  ctx.fillStyle = "rgba(8,4,13,0.25)";
-  ctx.fillRect(0, 0, W, H);
+  // Limit rendering to about 30 FPS
+  if (time - last < 33) return;
+  last = time;
 
-  rotation += 0.008;
+  ctx.fillStyle = "#08050c";
+  ctx.fillRect(0, 0, w, h);
 
-  const scale = Math.min(W, H) * 0.34;
+  angle += 0.018;
 
-  const projected = particles.map(p => {
-    // Rotate around Y
-    let x = p.x * Math.cos(rotation) - p.z * Math.sin(rotation);
-    let z = p.x * Math.sin(rotation) + p.z * Math.cos(rotation);
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
 
-    // Slight X rotation
-    let y = p.y * Math.cos(0.25) - z * Math.sin(0.25);
-    z = p.y * Math.sin(0.25) + z * Math.cos(0.25);
+  // Draw particles without sorting or expensive shadows
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
 
-    const perspective = 3 / (3 + z);
+    const x = p.x * cos - p.z * sin;
+    const z = p.x * sin + p.z * cos;
 
-    return {
-      x: W / 2 + x * scale * perspective,
-      y: H / 2 + y * scale * perspective,
-      z,
-      color: p.color,
-      char: p.char,
-      size: p.size * perspective
-    };
-  });
+    const perspective = 1 / (1 + z * 0.25);
+    const px = w / 2 + x * scale * perspective;
+    const py = h / 2 + p.y * scale * perspective;
 
-  // Draw back particles first
-  projected.sort((a, b) => a.z - b.z);
-
-  for (const p of projected) {
-    ctx.font = `${Math.max(6, p.size * 9 * devicePixelRatio)}px monospace`;
     ctx.fillStyle = p.color;
-    ctx.globalAlpha = 0.7 + Math.random() * 0.3;
-    ctx.shadowBlur = 8 * devicePixelRatio;
-    ctx.shadowColor = p.color;
-    ctx.fillText(p.char, p.x, p.y);
+    ctx.globalAlpha = 0.85;
+    ctx.font = "10px monospace";
+    ctx.fillText(p.ch, px, py);
   }
 
   ctx.globalAlpha = 1;
-  ctx.shadowBlur = 0;
 }
 
-animate();
+requestAnimationFrame(draw);
 </script>
-
 </body>
 </html>
