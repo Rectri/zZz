@@ -16,7 +16,7 @@
     --lilac: #d8b4fe;
     --violet: #a855f7;
     --pink: #f9a8d4;
-    --spin-time: 44s;
+    --spin-time: 14s;      /* one full turn */
   }
 
   * { box-sizing: border-box; }
@@ -126,30 +126,6 @@
     transform: rotateX(-6deg);
   }
 
-  .spinner {
-    position: relative;
-    display: grid;
-    transform-style: preserve-3d;
-    animation: spin var(--spin-time) linear infinite;
-    will-change: transform;
-  }
-
-  .face {
-    grid-area: 1 / 1;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-  }
-
-  .face.back { transform: rotateY(180deg); }
-  .face.side-a { transform: rotateY(90deg); }
-  .face.side-b { transform: rotateY(-90deg); }
-
-  /* a flat sheet has no thickness, so a second one is crossed at 90deg
-     and the two cross-fade: whichever is turning edge-on hands over */
-  .face .art { animation: fade-main var(--spin-time) linear infinite; }
-  .face.side-a .art,
-  .face.side-b .art { opacity: 0; animation-name: fade-side; }
-
   .art {
     margin: 0;
     white-space: pre;
@@ -230,67 +206,6 @@
 
   /* ---------- motion ---------- */
 
-  @keyframes spin {
-    from { transform: rotateY(0deg); }
-    to   { transform: rotateY(360deg); }
-  }
-
-  @keyframes fade-main {
-    0.000% { opacity: 1.00; }
-    4.167% { opacity: 1.00; }
-    8.333% { opacity: 1.00; }
-    12.500% { opacity: 0.95; }
-    16.667% { opacity: 0.68; }
-    20.833% { opacity: 0.35; }
-    25.000% { opacity: 0.00; }
-    29.167% { opacity: 0.35; }
-    33.333% { opacity: 0.67; }
-    37.500% { opacity: 0.95; }
-    41.667% { opacity: 1.00; }
-    45.833% { opacity: 1.00; }
-    50.000% { opacity: 1.00; }
-    54.167% { opacity: 1.00; }
-    58.333% { opacity: 1.00; }
-    62.500% { opacity: 0.95; }
-    66.667% { opacity: 0.68; }
-    70.833% { opacity: 0.35; }
-    75.000% { opacity: 0.00; }
-    79.167% { opacity: 0.35; }
-    83.333% { opacity: 0.68; }
-    87.500% { opacity: 0.95; }
-    91.667% { opacity: 1.00; }
-    95.833% { opacity: 1.00; }
-    100.000% { opacity: 1.00; }
-  }
-
-  @keyframes fade-side {
-    0.000% { opacity: 0.00; }
-    4.167% { opacity: 0.35; }
-    8.333% { opacity: 0.67; }
-    12.500% { opacity: 0.95; }
-    16.667% { opacity: 1.00; }
-    20.833% { opacity: 1.00; }
-    25.000% { opacity: 1.00; }
-    29.167% { opacity: 1.00; }
-    33.333% { opacity: 1.00; }
-    37.500% { opacity: 0.95; }
-    41.667% { opacity: 0.67; }
-    45.833% { opacity: 0.35; }
-    50.000% { opacity: 0.00; }
-    54.167% { opacity: 0.35; }
-    58.333% { opacity: 0.68; }
-    62.500% { opacity: 0.95; }
-    66.667% { opacity: 1.00; }
-    70.833% { opacity: 1.00; }
-    75.000% { opacity: 1.00; }
-    79.167% { opacity: 1.00; }
-    83.333% { opacity: 1.00; }
-    87.500% { opacity: 0.95; }
-    91.667% { opacity: 0.68; }
-    95.833% { opacity: 0.35; }
-    100.000% { opacity: 0.00; }
-  }
-
   @keyframes breathe {
     0%, 100% { transform: translate(-50%, -50%) scale(.95); opacity: .75; }
     50%      { transform: translate(-50%, -50%) scale(1.05); opacity: 1; }
@@ -322,7 +237,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .spinner, .face .art, .halo, .orb, .star, .confetti, .caption { animation: none !important; }
+    .halo, .orb, .star, .confetti, .caption { animation: none !important; }
     .confetti { opacity: .4; }
   }
 </style>
@@ -339,12 +254,7 @@
   <div class="stage" role="img" aria-label="A bouquet of purple orchids drawn in ASCII, spinning slowly.">
     <div class="halo" aria-hidden="true"></div>
     <div class="tilt">
-      <div class="spinner">
-        <div class="face front"><pre class="art" id="front" aria-hidden="true"></pre></div>
-        <div class="face back"><pre class="art" id="back" aria-hidden="true"></pre></div>
-        <div class="face side-a"><pre class="art" id="sideA" aria-hidden="true"></pre></div>
-        <div class="face side-b"><pre class="art" id="sideB" aria-hidden="true"></pre></div>
-      </div>
+      <pre class="art" id="art" aria-hidden="true"></pre>
     </div>
   </div>
 
@@ -412,47 +322,18 @@
 
   var TIE = { x: 0, y: -0.235 };
 
-  /* where the ribbon sits, the sprays fan out to these tips */
-  var STEMS = [
-    { tx: -0.345, ty: 0.100 },
-    { tx: -0.235, ty: 0.205 },
-    { tx: -0.120, ty: 0.290 },
-    { tx:  0.000, ty: 0.330 },
-    { tx:  0.120, ty: 0.290 },
-    { tx:  0.235, ty: 0.205 },
-    { tx:  0.345, ty: 0.100 }
-  ];
+  /* a rounded dome: one bloom on top, then two rings around it.
+     radius = distance from the centre axis, az = angle around it */
+  var BLOOMS = [{ radius: 0, az: 0, y: 0.340, s: 0.108, pal: 1 }];
 
-  var TIP_PAL  = [2, 0, 1, 0, 1, 0, 2];
-  var INNER_PAL = [0, 1, 2, 1, 2, 1, 0];
-
-  var BLOOMS = [];
-
-  for (var si = 0; si < STEMS.length; si++) {
-    var st = STEMS[si];
-    var cpx = st.tx * 0.34;
-    var cpy = (TIE.y + st.ty) * 0.5 - 0.02;
-
-    /* the bloom at the tip of the spray */
-    BLOOMS.push({
-      x: st.tx,
-      y: st.ty,
-      s: 0.118,
-      r: st.tx * 58,
-      ink: 0.95,
-      pal: TIP_PAL[si]
-    });
-
-    /* a second, smaller bloom a little further down the stem */
-    BLOOMS.push({
-      x: bez(0.80, 0, cpx, st.tx),
-      y: bez(0.80, TIE.y, cpy, st.ty),
-      s: 0.092,
-      r: st.tx * 36 + (st.tx > 0 ? 12 : -12),
-      ink: 0.86,
-      pal: INNER_PAL[si]
-    });
+  function ring(n, radius, y, s, turn, pals) {
+    for (var k = 0; k < n; k++) {
+      BLOOMS.push({ radius: radius, az: (k + turn) / n * 2 * Math.PI,
+                    y: y, s: s, pal: pals[k % pals.length] });
+    }
   }
+  ring(4, 0.185, 0.225, 0.100, 0.5, [0, 2, 0, 2]);
+  ring(6, 0.305, 0.075, 0.095, 0.0, [1, 0, 2, 1, 0, 2]);
 
   function hashNoise(a, b) {
     var v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -535,9 +416,16 @@
     return probe(lx, ly) * b.ink;
   }
 
+  /* a cell is only painted over by something at least as near */
+  var zNow = 0;
+  var zbuf = [];
+
   function setCell(c, r, ch, cls) {
     if (c < 0 || c >= W || r < 0 || r >= H) return;
-    grid[r * W + c] = { ch: ch, cls: cls };
+    var i = r * W + c;
+    if (zbuf[i] !== undefined && zNow < zbuf[i]) return;
+    zbuf[i] = zNow;
+    grid[i] = { ch: ch, cls: cls };
   }
 
   function cellOf(x, y) {
@@ -603,125 +491,142 @@
     }
   }
 
-  /* leaves, tucked in under the blooms */
-
-  var LEAVES = [
-    { bx: -0.010, by: -0.050, a: -116, len: 0.255, wid: 0.040 },
-    { bx:  0.010, by: -0.050, a:  116, len: 0.255, wid: 0.040 },
-    { bx: -0.005, by: -0.265, a: -143, len: 0.255, wid: 0.046 },
-    { bx:  0.005, by: -0.265, a:  143, len: 0.255, wid: 0.046 }
-  ];
-
-  for (var li = 0; li < LEAVES.length; li++) {
-    (function (L) {
-      paintShape(function (x, y) {
-        return petal(x - L.bx, y - L.by, L.a, L.len, L.wid,
-                     { p: 0.72, taper: 0.58, ink: 0.95 });
-      }, ["g0", "g1", "g2", "g3"]);
-    })(LEAVES[li]);
-  }
-
-  /* stems: one spray per tip, gathered at the ribbon */
-
-  for (var bi2 = 0; bi2 < STEMS.length; bi2++) {
-    var sp = STEMS[bi2];
-    stroke(0, TIE.y, sp.tx * 0.34, (TIE.y + sp.ty) * 0.5 - 0.02, sp.tx, sp.ty,
-           bi2 % 2 ? "g1" : "g2");
-  }
-
-  /* stems below the ribbon, falling into a bunch */
-
-  var LOW = [-0.150, -0.075, 0.000, 0.075, 0.150];
-  for (var lj = 0; lj < LOW.length; lj++) {
-    stroke(TIE.x, TIE.y, LOW[lj] * 0.55, -0.355, LOW[lj], -0.478,
-           lj % 2 ? "g2" : "g1");
-  }
-
-  /* the blooms, sampled with the char grid */
-
-  for (var r = 0; r < H; r++) {
-    for (var c = 0; c < W; c++) {
-      var acc = 0;
-      var bestScore = 0;
-      var bestI = -1;
-      var bestPart = 0;
-
-      for (var sy2 = 0; sy2 < SS; sy2++) {
-        for (var sx2 = 0; sx2 < SS; sx2++) {
-          var qx = ((c + (sx2 + 0.5) / SS) / W - 0.5) * 2 * HALF_W;
-          var qy = 0.5 - (r + (sy2 + 0.5) / SS) / H;
-
-          var m = 0;
-          for (var m2 = 0; m2 < BLOOMS.length; m2++) {
-            var f2 = bloomProbe(qx, qy, BLOOMS[m2]);
-            if (f2 > bestScore) { bestScore = f2; bestI = m2; bestPart = _pp; }
-            if (f2 > m) m = f2;
+  /* turn each shape into a small sprite once, then place it every frame */
+  function sample(field) {
+    var cells = [];
+    for (var r = 0; r < H; r++) {
+      for (var c = 0; c < W; c++) {
+        var acc = 0, best = 0, part = 0;
+        for (var sy = 0; sy < SS; sy++) {
+          for (var sx = 0; sx < SS; sx++) {
+            var x = ((c + (sx + 0.5) / SS) / W - 0.5) * 2 * HALF_W;
+            var y = 0.5 - (r + (sy + 0.5) / SS) / H;
+            _pp = 0;
+            var f = field(x, y);
+            if (f > best) { best = f; part = _pp; }
+            acc += f;
           }
-          acc += m;
+        }
+        var v = acc / (SS * SS);
+        if (v >= 0.20) cells.push({ c: c, r: r, v: v, part: part,
+          x: ((c + 0.5) / W - 0.5) * 2 * HALF_W, y: 0.5 - (r + 0.5) / H });
+      }
+    }
+    return cells;
+  }
+
+  function glyph(v, c, r) {
+    var idx = Math.round(v * (RAMP.length - 1) + (hashNoise(c, r) - 0.5) * 0.9);
+    return RAMP.charAt(Math.max(1, Math.min(RAMP.length - 1, idx)));
+  }
+
+  function shadeOf(v) { return v > 0.88 ? 3 : v > 0.60 ? 2 : v > 0.30 ? 1 : 0; }
+
+  /* each bloom is sampled around the origin */
+  BLOOMS.forEach(function (B, n) {
+    var flat = { x: 0, y: 0, s: B.s, r: ((n * 47) % 31) - 15, ink: 0.95 };
+    B.cells = sample(function (x, y) { return bloomProbe(x, y, flat); });
+  });
+
+  /* four broad leaves around the stems */
+  var LEAF = sample(function (x, y) {
+    return petal(x, y, 68, 0.26, 0.030, { p: 0.72, taper: 0.58, ink: 0.95 });
+  });
+  var BOWS = [104, -104].map(function (a) {
+    return sample(function (x, y) {
+      return petal(x, y, a, 0.110, 0.042, { p: 0.60, taper: 0.14, ink: 1 });
+    });
+  });
+
+  var TILT = 0.20;   // looking slightly down, so rings read as circles
+
+  function project(radius, az, y, turn) {
+    var z = radius * Math.cos(az + turn);
+    return { x: radius * Math.sin(az + turn), y: y - z * TILT, z: z };
+  }
+
+  var art = document.getElementById("art");
+
+  /* draw the bouquet turned by `a` radians about its vertical axis */
+  function draw(a) {
+    grid = new Array(W * H);
+    zbuf = new Array(W * H);
+
+    /* stems above and below the ribbon */
+    BLOOMS.forEach(function (B, n) {
+      var p = project(B.radius, B.az, B.y, a);
+      zNow = p.z * 0.5 - 0.30;
+      stroke(0, TIE.y, p.x * 0.30, (TIE.y + p.y) * 0.5, p.x, p.y,
+             n % 2 ? "g1" : "g2");
+    });
+    for (var k = 0; k < 7; k++) {
+      var e = project(0.12, k / 7 * 2 * Math.PI, -0.465, a);
+      zNow = e.z * 0.5 - 0.30;
+      stroke(0, TIE.y, e.x * 0.45, -0.355, e.x, e.y, k % 2 ? "g2" : "g1");
+    }
+
+    /* leaves: they narrow as they turn towards or away from us */
+    for (var l = 0; l < 4; l++) {
+      var az = (l + 0.5) / 4 * 2 * Math.PI + a;
+      LEAF.forEach(function (q) {
+        var x = q.x * Math.sin(az), z = q.x * Math.cos(az);
+        var at = cellOf(x, -0.150 + q.y - z * TILT);
+        zNow = z - 0.12;
+        setCell(at.c, at.r, glyph(q.v, q.c, q.r),
+                "g" + Math.max(0, shadeOf(q.v) - (z < 0 ? 1 : 0)));
+      });
+    }
+
+    /* blooms, those at the back a shade darker */
+    BLOOMS.forEach(function (B) {
+      var p = project(B.radius, B.az, B.y, a);
+      var o = cellOf(p.x, p.y);
+      var mid = cellOf(0, 0);
+      var dim = p.z < -0.08 ? 1 : 0;
+      zNow = p.z;
+      /* clear a thin gap round the bloom so neighbours don't merge */
+      B.cells.forEach(function (q) {
+        for (var d = -1; d <= 1; d += 2) {
+          setCell(q.c + o.c - mid.c + d, q.r + o.r - mid.r, " ", "blank");
+        }
+      });
+      B.cells.forEach(function (q) {
+        var shade = shadeOf(q.v), cls;
+        if (q.part === 7) cls = dim ? "l2" : "w";
+        else if (q.part === 6) cls = LIP[Math.max(0, Math.min(3, shade + 1) - dim)];
+        else {
+          if (q.part === 1 || q.part === 4 || q.part === 5) shade--;
+          cls = PALS[B.pal][Math.max(0, shade - dim)];
+        }
+        setCell(q.c + o.c - mid.c, q.r + o.r - mid.r, glyph(q.v, q.c, q.r), cls);
+      });
+    });
+
+    /* ribbon band, bow, knot and tails, always facing us */
+    zNow = 0.16;
+    for (var r = 0; r < H; r++) {
+      for (var c = 0; c < W; c++) {
+        var x = ((c + 0.5) / W - 0.5) * 2 * HALF_W;
+        var y = 0.5 - (r + 0.5) / H - TIE.y;
+        if (Math.abs(x) * 1.5 + Math.abs(y) < 0.026) setCell(c, r, "@", "r3");
+        else if (Math.abs(x) < 0.060 && Math.abs(y) < 0.021) {
+          var edge = Math.abs(y) > 0.013;
+          setCell(c, r, edge ? "=" : "-", edge ? "r1" : "r2");
         }
       }
-
-      var v = acc / (SS * SS);
-      if (v < 0.05 || bestI < 0) continue;
-
-      var idx = Math.round(v * (RAMP.length - 1) + (hashNoise(c, r) - 0.5) * 0.9);
-      if (idx < 0) idx = 0;
-      if (idx > RAMP.length - 1) idx = RAMP.length - 1;
-
-      var shade = v > 0.88 ? 3 : v > 0.60 ? 2 : v > 0.30 ? 1 : 0;
-      var cls;
-
-      if (bestPart === 7) {
-        cls = "w";
-      } else if (bestPart === 6) {
-        cls = LIP[Math.min(3, shade + 1)];
-      } else {
-        if (bestPart === 1 || bestPart === 4 || bestPart === 5) shade = Math.max(0, shade - 1);
-        cls = PALS[BLOOMS[bestI].pal][shade];
-      }
-
-      setCell(c, r, RAMP.charAt(idx), cls);
     }
+    zNow = 0.17;
+    BOWS.forEach(function (cells) {
+      cells.forEach(function (q) {
+        var at = cellOf(q.x, q.y + TIE.y);
+        setCell(at.c, at.r, glyph(q.v, q.c, q.r), "r" + shadeOf(q.v));
+      });
+    });
+    stroke(-0.014, TIE.y - 0.020, -0.060, TIE.y - 0.100, -0.092, TIE.y - 0.168, "r1");
+    stroke( 0.014, TIE.y - 0.020,  0.060, TIE.y - 0.100,  0.092, TIE.y - 0.168, "r2");
+
+    art.innerHTML = buildHTML();
   }
-
-  /* ribbon: a band round the stems, a bow, a knot, two tails */
-
-  for (var rr2 = 0; rr2 < H; rr2++) {
-    for (var cc2 = 0; cc2 < W; cc2++) {
-      var bx = ((cc2 + 0.5) / W - 0.5) * 2 * HALF_W;
-      var by = 0.5 - (rr2 + 0.5) / H;
-
-      if (Math.abs(bx - TIE.x) < 0.082 && Math.abs(by - TIE.y) < 0.021) {
-        var edge = Math.abs(by - TIE.y) > 0.013;
-        setCell(cc2, rr2, edge ? "=" : "-", edge ? "r1" : "r2");
-      }
-    }
-  }
-
-  var BOW = [
-    { a:  104, len: 0.072, wid: 0.038 },
-    { a: -104, len: 0.072, wid: 0.038 }
-  ];
-
-  for (var wi = 0; wi < BOW.length; wi++) {
-    (function (B) {
-      paintShape(function (x, y) {
-        return petal(x - TIE.x, y - TIE.y, B.a, B.len, B.wid,
-                     { p: 0.60, taper: 0.14, ink: 1 });
-      }, ["r0", "r1", "r2", "r3"]);
-    })(BOW[wi]);
-  }
-
-  paintShape(function (x, y) {
-    var dx = x - TIE.x;
-    var dy = y - TIE.y;
-    return Math.abs(dx) * 1.5 + Math.abs(dy) < 0.026 ? 1 : 0;
-  }, ["r0", "r1", "r2", "r3"]);
-
-  stroke(TIE.x - 0.014, TIE.y - 0.020, TIE.x - 0.060, TIE.y - 0.100,
-         TIE.x - 0.092, TIE.y - 0.168, "r1");
-  stroke(TIE.x + 0.014, TIE.y - 0.020, TIE.x + 0.060, TIE.y - 0.100,
-         TIE.x + 0.092, TIE.y - 0.168, "r2");
 
   /* ---------------- turn the grid into markup ---------------- */
 
@@ -756,11 +661,20 @@
     return html;
   }
 
-  var markup = buildHTML();
-  document.getElementById("front").innerHTML = markup;
-  document.getElementById("back").innerHTML = markup;
-  document.getElementById("sideA").innerHTML = markup;
-  document.getElementById("sideB").innerHTML = markup;
+  var TURN = parseFloat(getComputedStyle(document.documentElement)
+                        .getPropertyValue("--spin-time")) * 1000;
+
+  var start = null, last = -100;
+  function tick(now) {
+    if (start === null) start = now;
+    if (now - last >= 40) {        // about 25 frames a second is plenty
+      last = now;
+      draw(((now - start) % TURN) / TURN * 2 * Math.PI);
+    }
+    requestAnimationFrame(tick);
+  }
+  draw(0);
+  requestAnimationFrame(tick);
 })();
 </script>
 </body>
