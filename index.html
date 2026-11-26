@@ -141,6 +141,14 @@
   }
 
   .face.back { transform: rotateY(180deg); }
+  .face.side-a { transform: rotateY(90deg); }
+  .face.side-b { transform: rotateY(-90deg); }
+
+  /* a flat sheet has no thickness, so a second one is crossed at 90deg
+     and the two cross-fade: whichever is turning edge-on hands over */
+  .face .art { animation: fade-main var(--spin-time) linear infinite; }
+  .face.side-a .art,
+  .face.side-b .art { opacity: 0; animation-name: fade-side; }
 
   .art {
     margin: 0;
@@ -227,6 +235,62 @@
     to   { transform: rotateY(360deg); }
   }
 
+  @keyframes fade-main {
+    0.000% { opacity: 1.00; }
+    4.167% { opacity: 1.00; }
+    8.333% { opacity: 1.00; }
+    12.500% { opacity: 0.95; }
+    16.667% { opacity: 0.68; }
+    20.833% { opacity: 0.35; }
+    25.000% { opacity: 0.00; }
+    29.167% { opacity: 0.35; }
+    33.333% { opacity: 0.67; }
+    37.500% { opacity: 0.95; }
+    41.667% { opacity: 1.00; }
+    45.833% { opacity: 1.00; }
+    50.000% { opacity: 1.00; }
+    54.167% { opacity: 1.00; }
+    58.333% { opacity: 1.00; }
+    62.500% { opacity: 0.95; }
+    66.667% { opacity: 0.68; }
+    70.833% { opacity: 0.35; }
+    75.000% { opacity: 0.00; }
+    79.167% { opacity: 0.35; }
+    83.333% { opacity: 0.68; }
+    87.500% { opacity: 0.95; }
+    91.667% { opacity: 1.00; }
+    95.833% { opacity: 1.00; }
+    100.000% { opacity: 1.00; }
+  }
+
+  @keyframes fade-side {
+    0.000% { opacity: 0.00; }
+    4.167% { opacity: 0.35; }
+    8.333% { opacity: 0.67; }
+    12.500% { opacity: 0.95; }
+    16.667% { opacity: 1.00; }
+    20.833% { opacity: 1.00; }
+    25.000% { opacity: 1.00; }
+    29.167% { opacity: 1.00; }
+    33.333% { opacity: 1.00; }
+    37.500% { opacity: 0.95; }
+    41.667% { opacity: 0.67; }
+    45.833% { opacity: 0.35; }
+    50.000% { opacity: 0.00; }
+    54.167% { opacity: 0.35; }
+    58.333% { opacity: 0.68; }
+    62.500% { opacity: 0.95; }
+    66.667% { opacity: 1.00; }
+    70.833% { opacity: 1.00; }
+    75.000% { opacity: 1.00; }
+    79.167% { opacity: 1.00; }
+    83.333% { opacity: 1.00; }
+    87.500% { opacity: 0.95; }
+    91.667% { opacity: 0.68; }
+    95.833% { opacity: 0.35; }
+    100.000% { opacity: 0.00; }
+  }
+
   @keyframes breathe {
     0%, 100% { transform: translate(-50%, -50%) scale(.95); opacity: .75; }
     50%      { transform: translate(-50%, -50%) scale(1.05); opacity: 1; }
@@ -258,7 +322,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .spinner, .halo, .orb, .star, .confetti, .caption { animation: none !important; }
+    .spinner, .face .art, .halo, .orb, .star, .confetti, .caption { animation: none !important; }
     .confetti { opacity: .4; }
   }
 </style>
@@ -278,6 +342,8 @@
       <div class="spinner">
         <div class="face front"><pre class="art" id="front" aria-hidden="true"></pre></div>
         <div class="face back"><pre class="art" id="back" aria-hidden="true"></pre></div>
+        <div class="face side-a"><pre class="art" id="sideA" aria-hidden="true"></pre></div>
+        <div class="face side-b"><pre class="art" id="sideB" aria-hidden="true"></pre></div>
       </div>
     </div>
   </div>
@@ -693,6 +759,8 @@
   var markup = buildHTML();
   document.getElementById("front").innerHTML = markup;
   document.getElementById("back").innerHTML = markup;
+  document.getElementById("sideA").innerHTML = markup;
+  document.getElementById("sideB").innerHTML = markup;
 })();
 </script>
 </body>
